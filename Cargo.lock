@@ -294,6 +294,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "copilot-config"
+version = "0.1.6"
+dependencies = [
+ "github-copilot-sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "core-foundation"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -523,6 +532,7 @@ checksum = "efa29f09b08e644d5dc1e76a318f758afc9dccbe92ccf84b4778e0433a78eecc"
 name = "ext_php_copilot"
 version = "0.1.6"
 dependencies = [
+ "copilot-config",
  "ext-php-rs",
  "github-copilot-sdk",
  "serde",

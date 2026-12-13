@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 - Updated `github-copilot-sdk` from `1.0.1` to `1.0.35` and refreshed locked Rust dependencies.
 - Updated the default bundled GitHub Copilot CLI version from `1.0.62` to `1.0.112`.
 - Updated GitHub Actions: `checkout@v7`, `upload-artifact@v7`, `download-artifact@v8`, `action-gh-release@v3`.
+- Moved JSON option translation into the PHP-free `copilot-config` workspace crate, with one field table shared by create and resume. Its tests now run in CI (`cargo test -p copilot-config`).
+- Every option key now accepts its snake_case form, not only client options.
+- A known option key with the wrong type now throws an exception naming the key instead of being silently ignored. `null` values count as absent, and `[]` counts as an empty object.
 
 ## [0.1.6] - 2026-06-14
 

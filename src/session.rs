@@ -5,7 +5,7 @@ use ext_php_rs::prelude::*;
 use github_copilot_sdk::EventSubscription;
 use github_copilot_sdk::session::Session;
 
-use crate::options::{message_options, set_model_options, to_json, to_php_error};
+use crate::options::{to_json, to_php_error};
 use crate::runtime::runtime;
 
 #[php_class]
@@ -68,7 +68,8 @@ impl CopilotSession {
     }
 
     pub fn send(&self, prompt: String, options_json: Option<String>) -> PhpResult<String> {
-        let options = message_options(prompt, options_json)?;
+        let options = copilot_config::message_options(prompt, options_json.as_deref())
+            .map_err(to_php_error)?;
         let guard = self
             .inner
             .lock()
@@ -87,7 +88,8 @@ impl CopilotSession {
         prompt: String,
         options_json: Option<String>,
     ) -> PhpResult<String> {
-        let options = message_options(prompt, options_json)?;
+        let options = copilot_config::message_options(prompt, options_json.as_deref())
+            .map_err(to_php_error)?;
         let guard = self
             .inner
             .lock()
@@ -148,7 +150,8 @@ impl CopilotSession {
     }
 
     pub fn set_model(&self, model: String, options_json: Option<String>) -> PhpResult<()> {
-        let options = set_model_options(options_json)?;
+        let options =
+            copilot_config::set_model_options(options_json.as_deref()).map_err(to_php_error)?;
         let guard = self
             .inner
             .lock()

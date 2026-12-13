@@ -4,10 +4,7 @@ use ext_php_rs::exception::PhpResult;
 use ext_php_rs::prelude::*;
 use github_copilot_sdk::Client;
 
-use crate::options::{
-    client_options_from_json, resume_config_from_json, session_config_from_json, to_json,
-    to_php_error,
-};
+use crate::options::{to_json, to_php_error};
 use crate::runtime::runtime;
 use crate::session::CopilotSession;
 
@@ -20,7 +17,8 @@ pub struct CopilotClient {
 #[php_impl]
 impl CopilotClient {
     pub fn __construct(options_json: Option<String>) -> PhpResult<Self> {
-        let options = client_options_from_json(options_json)?;
+        let options =
+            copilot_config::client_options(options_json.as_deref()).map_err(to_php_error)?;
         let client = runtime()
             .block_on(Client::start(options))
             .map_err(to_php_error)?;
@@ -82,7 +80,8 @@ impl CopilotClient {
     }
 
     pub fn create_session(&self, config_json: Option<String>) -> PhpResult<CopilotSession> {
-        let config = session_config_from_json(config_json)?;
+        let config =
+            copilot_config::session_config(config_json.as_deref()).map_err(to_php_error)?;
         let client = self.client()?;
         let session = runtime()
             .block_on(client.create_session(config))
@@ -96,7 +95,8 @@ impl CopilotClient {
         session_id: String,
         config_json: Option<String>,
     ) -> PhpResult<CopilotSession> {
-        let config = resume_config_from_json(session_id, config_json)?;
+        let config = copilot_config::resume_config(session_id, config_json.as_deref())
+            .map_err(to_php_error)?;
         let client = self.client()?;
         let session = runtime()
             .block_on(client.resume_session(config))
