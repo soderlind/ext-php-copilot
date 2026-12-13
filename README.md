@@ -21,7 +21,7 @@ cargo build
 Build with a bundled Copilot CLI:
 
 ```sh
-COPILOT_CLI_VERSION=1.0.62 cargo build --release
+COPILOT_CLI_VERSION=1.0.112 cargo build --release
 ```
 
 Run a PHP script with the debug extension on macOS:
@@ -79,7 +79,7 @@ Version tags build downloadable release archives for Linux, macOS, and Windows. 
 - `no-cli`: requires `COPILOT_CLI_PATH` or a GitHub Copilot CLI available on `PATH`.
 - `embedded-cli`: uses the SDK `bundled-cli` feature to bundle the GitHub Copilot CLI selected by `COPILOT_CLI_VERSION` in the release workflow.
 
-The release workflow currently defaults `COPILOT_CLI_VERSION` to GitHub Copilot CLI `1.0.62`.
+The release workflow currently defaults `COPILOT_CLI_VERSION` to GitHub Copilot CLI `1.0.112`.
 
 Available releases are published on GitHub:
 

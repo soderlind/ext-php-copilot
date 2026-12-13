@@ -25,7 +25,7 @@ pub fn to_json<T: serde::Serialize>(value: &T) -> PhpResult<String> {
 }
 
 pub fn to_php_error(error: impl std::fmt::Display) -> PhpException {
-    PhpException::default(error.to_string())
+    PhpException::from_message(error.to_string())
 }
 
 pub fn client_options_from_json(input: Option<String>) -> PhpResult<ClientOptions> {
@@ -84,6 +84,8 @@ pub fn client_options_from_json(input: Option<String>) -> PhpResult<ClientOption
     {
         options = options.with_base_directory(PathBuf::from(home));
     }
+    // The SDK marks v1 remote sessions as temporary but offers no replacement yet.
+    #[allow(deprecated)]
     if let Some(remote) = bool_at(&value, "remote") {
         options = options.with_enable_remote_sessions(remote);
     }

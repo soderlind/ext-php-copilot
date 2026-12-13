@@ -9,8 +9,8 @@ description = "PHP 8.3 extension for controlling GitHub Copilot through the Rust
 crate-type = ["cdylib"]
 
 [dependencies]
-ext-php-rs = "=0.15.13"
-github-copilot-sdk = { version = "1.0.1", features = ["bundled-cli"] }
+ext-php-rs = "0.17.2"
+github-copilot-sdk = { version = "1.0.35", features = ["bundled-cli"] }
 serde = "1"
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "time"] }
