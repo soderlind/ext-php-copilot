@@ -50,6 +50,8 @@ $session->disconnect();
 $client->stop();
 ```
 
+To use several models side by side, give each `conversation()` its own `model`, and switch a running conversation with `setModel()`. See [examples/multi_model.php](examples/multi_model.php).
+
 See [docs/README.md](docs/README.md) for PHP wrapper usage, native extension methods, every supported option, and examples for each method.
 
 > [!NOTE]

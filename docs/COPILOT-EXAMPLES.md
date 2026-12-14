@@ -22,6 +22,7 @@ This page documents the bundled scripts and common usage recipes. Run examples w
 | `examples/models.php` | Model listing. |
 | `examples/streaming.php` | Streaming event polling. |
 | `examples/generic_app.php` | Recommended wrapper flow for generic PHP apps. |
+| `examples/multi_model.php` | Several models side by side with `conversation()`, plus a mid-conversation `setModel()` switch. Uses the logged-in CLI user. |
 
 ## Running Examples
 
@@ -33,6 +34,7 @@ php -d extension=target/debug/libext_php_copilot.dylib examples/basic.php
 php -d extension=target/debug/libext_php_copilot.dylib examples/models.php
 php -d extension=target/debug/libext_php_copilot.dylib examples/streaming.php
 php -d extension=target/debug/libext_php_copilot.dylib examples/generic_app.php
+php -d extension=target/debug/libext_php_copilot.dylib examples/multi_model.php
 ```
 
 ### Notes
