@@ -13,3 +13,5 @@ Domain terms used across the extension, the PHP wrapper, and the docs.
 **Permission policy**: how tool-permission requests are answered for a session: `deny_all` (default) or `approve_all`.
 
 **Config translation module**: the `copilot-config` crate (`crates/copilot-config`). Turns the JSON option strings above into `github-copilot-sdk` configuration. It owns key aliasing (camelCase/snake_case) and type validation, and has no dependency on PHP.
+
+**Live handle**: the native SDK object (client or session) that a PHP `Copilot\Client` or `Copilot\Session` owns until `stop()` or `disconnect()` releases it. After release, every call throws the "stopped" or "disconnected" error; releasing twice is a no-op.

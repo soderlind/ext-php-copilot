@@ -15,6 +15,12 @@ All notable changes to this project will be documented in this file.
 - Moved JSON option translation into the PHP-free `copilot-config` workspace crate, with one field table shared by create and resume. Its tests now run in CI (`cargo test -p copilot-config`).
 - Every option key now accepts its snake_case form, not only client options.
 - A known option key with the wrong type now throws an exception naming the key instead of being silently ignored. `null` values count as absent, and `[]` counts as an empty object.
+- Native `Copilot\Client` and `Copilot\Session` share one live-handle module. The handle lock is no longer held during blocking SDK calls.
+- `Session::nextEventJson()` now skips events dropped by a lagging reader, and it throws `Copilot session event stream is closed` when the stream has ended. Before, it returned `null` as if timed out.
+
+### Removed
+
+- Dead `add()` helper and its placeholder test from the extension crate.
 
 ## [0.1.6] - 2026-06-14
 
