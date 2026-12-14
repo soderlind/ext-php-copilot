@@ -2,12 +2,20 @@
 
 declare(strict_types=1);
 
+use ExtPhpCopilot\Copilot;
 use ExtPhpCopilot\CopilotConfig;
 use ExtPhpCopilot\Exception\ConfigurationException;
 
 require __DIR__ . '/../php/Exception/CopilotException.php';
 require __DIR__ . '/../php/Exception/ConfigurationException.php';
 require __DIR__ . '/../php/CopilotConfig.php';
+require __DIR__ . '/../php/Json.php';
+require __DIR__ . '/../php/Conversation.php';
+require __DIR__ . '/../php/Copilot.php';
+
+if (!extension_loaded('ext_php_copilot')) {
+    require __DIR__ . '/Fakes/NativeFakes.php';
+}
 
 $tests = [];
 
@@ -153,6 +161,71 @@ $test('timeout and permission policy are validated', static function (): void {
             'permissionPolicy' => '',
         ]);
     });
+});
+
+function fake_copilot(array $settings = []): Copilot
+{
+    return Copilot::fromConfig($settings + ['githubToken' => 'token', 'timeoutSeconds' => 9]);
+}
+
+$test('ask reuses one default conversation and applies the timeout default', static function (): void {
+    $copilot = fake_copilot();
+    $first = $copilot->ask('one');
+    $second = $copilot->ask('two', ['timeoutSeconds' => 3]);
+
+    assert_same('session-1', $first['session']);
+    assert_same('session-1', $second['session']);
+    assert_same(9, $first['options']['timeoutSeconds']);
+    assert_same(3, $second['options']['timeoutSeconds']);
+    assert_same(1, count($copilot->client()->sessions));
+});
+
+$test('ask rejects a different session config once the conversation exists', static function (): void {
+    $copilot = fake_copilot();
+    $copilot->ask('one', [], ['model' => 'a']);
+    $copilot->ask('same config keeps working', [], ['model' => 'a']);
+    $copilot->ask('empty config keeps working');
+
+    $throwable = assert_throws(ConfigurationException::class, static function () use ($copilot): void {
+        $copilot->ask('two', [], ['model' => 'b']);
+    });
+    assert_true(str_contains($throwable->getMessage(), 'use conversation()'));
+});
+
+$test('conversations are independent of the default conversation', static function (): void {
+    $copilot = fake_copilot(['model' => 'default-model']);
+    $copilot->ask('default');
+    $other = $copilot->conversation(['model' => 'other']);
+
+    assert_same('session-2', $other->id());
+    assert_same('session-2', $other->ask('hi')['session']);
+    assert_same('session-1', $copilot->session()->id());
+    assert_same('other', json_decode($other->session()->configJson, true)['model']);
+    assert_same('deny_all', json_decode($other->session()->configJson, true)['permissionPolicy']);
+});
+
+$test('createSession replaces and disconnects the previous default', static function (): void {
+    $copilot = fake_copilot();
+    $old = $copilot->createSession();
+    $new = $copilot->createSession(['model' => 'x']);
+
+    assert_true($old->disconnected);
+    assert_true(!$new->disconnected);
+    assert_same($new, $copilot->session());
+    assert_same('session-2', $copilot->ask('hi', [], ['model' => 'x'])['session']);
+});
+
+$test('close disconnects every live conversation, then stops the client', static function (): void {
+    $copilot = fake_copilot();
+    $copilot->ask('default');
+    $other = $copilot->conversation();
+    $default = $copilot->session();
+    $copilot->close();
+
+    assert_true($default->disconnected);
+    assert_true($other->session()->disconnected);
+    assert_true($copilot->client()->stopped);
+    assert_same(null, $copilot->session());
 });
 
 $failed = 0;

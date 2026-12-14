@@ -10,15 +10,22 @@ use ExtPhpCopilot\Exception\ConfigurationException;
 final class Copilot
 {
     private \Copilot\Client $client;
-    private ?\Copilot\Session $session = null;
+    private ?Conversation $default = null;
+
+    /** @var array<string, mixed>|null */
+    private ?array $defaultSessionConfig = null;
+
+    /** @var \WeakMap<Conversation, true> */
+    private \WeakMap $conversations;
 
     public function __construct(private readonly CopilotConfig $config)
     {
-        if (!extension_loaded('ext_php_copilot')) {
+        if (!class_exists(\Copilot\Client::class, false)) {
             throw new ConfigurationException('The ext_php_copilot PHP extension is not loaded.');
         }
 
-        $this->client = new \Copilot\Client(self::encode($this->clientOptions()));
+        $this->conversations = new \WeakMap();
+        $this->client = new \Copilot\Client(Json::encode($this->clientOptions()));
     }
 
     /**
@@ -44,7 +51,7 @@ final class Copilot
      */
     public function authStatus(): array
     {
-        return self::decodeObject($this->client->authStatusJson());
+        return Json::decodeObject($this->client->authStatusJson());
     }
 
     public function assertAuthenticated(): void
@@ -61,30 +68,51 @@ final class Copilot
     }
 
     /**
+     * Starts a new, independent conversation. Other conversations are not affected.
+     *
+     * @param array<string, mixed> $sessionConfig
+     */
+    public function conversation(array $sessionConfig = []): Conversation
+    {
+        return $this->open($this->sessionConfig($sessionConfig));
+    }
+
+    /**
+     * Replaces the default conversation used by ask(), disconnecting the previous one.
+     *
      * @param array<string, mixed> $sessionConfig
      */
     public function createSession(array $sessionConfig = []): \Copilot\Session
     {
-        $this->session?->disconnect();
-        $this->session = $this->client->createSession(self::encode($this->sessionConfig($sessionConfig)));
+        $config = $this->sessionConfig($sessionConfig);
 
-        return $this->session;
+        $this->default?->close();
+        $this->default = null;
+        $this->default = $this->open($config);
+        $this->defaultSessionConfig = $config;
+
+        return $this->default->session();
     }
 
     /**
+     * Asks in the default conversation, creating it on first use.
+     *
      * @param array<string, mixed> $messageOptions
-     * @param array<string, mixed> $sessionConfig
+     * @param array<string, mixed> $sessionConfig Applies only when the default conversation is created.
      * @return array<string, mixed>|null
      */
     public function ask(string $prompt, array $messageOptions = [], array $sessionConfig = []): ?array
     {
-        $session = $this->session ?? $this->createSession($sessionConfig);
-        $eventJson = $session->sendAndWaitJson(
-            $prompt,
-            self::encode($messageOptions + ['timeoutSeconds' => $this->config->timeoutSeconds])
-        );
+        if ($this->default === null) {
+            $this->createSession($sessionConfig);
+        } elseif ($sessionConfig !== [] && $this->sessionConfig($sessionConfig) !== $this->defaultSessionConfig) {
+            throw new ConfigurationException(
+                'The session config only applies when the conversation is created; '
+                . 'use conversation() for a different config.'
+            );
+        }
 
-        return self::decodeNullableObject($eventJson);
+        return $this->default->ask($prompt, $messageOptions);
     }
 
     public function client(): \Copilot\Client
@@ -94,13 +122,20 @@ final class Copilot
 
     public function session(): ?\Copilot\Session
     {
-        return $this->session;
+        return $this->default?->session();
     }
 
+    /**
+     * Closes every conversation this instance created, then stops the client.
+     */
     public function close(): void
     {
-        $this->session?->disconnect();
-        $this->session = null;
+        foreach ($this->conversations as $conversation => $_) {
+            $conversation->close();
+        }
+
+        $this->default = null;
+        $this->defaultSessionConfig = null;
         $this->client->stop();
     }
 
@@ -133,6 +168,18 @@ final class Copilot
     }
 
     /**
+     * @param array<string, mixed> $config
+     */
+    private function open(array $config): Conversation
+    {
+        $session = $this->client->createSession(Json::encode($config));
+        $conversation = new Conversation($session, $this->config->timeoutSeconds);
+        $this->conversations[$conversation] = true;
+
+        return $conversation;
+    }
+
+    /**
      * @param array<string, mixed> $overrides
      * @return array<string, mixed>
      */
@@ -147,45 +194,5 @@ final class Copilot
         }
 
         return $config;
-    }
-
-    /**
-     * @param array<string, mixed> $value
-     */
-    private static function encode(array $value): string
-    {
-        return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function decodeObject(string $json): array
-    {
-        $value = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-
-        if (!is_array($value)) {
-            throw new \UnexpectedValueException('Expected JSON object or array from ext-php-copilot.');
-        }
-
-        return $value;
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private static function decodeNullableObject(string $json): ?array
-    {
-        $value = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-
-        if ($value === null) {
-            return null;
-        }
-
-        if (!is_array($value)) {
-            throw new \UnexpectedValueException('Expected JSON object, array, or null from ext-php-copilot.');
-        }
-
-        return $value;
     }
 }

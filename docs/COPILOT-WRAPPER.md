@@ -20,6 +20,7 @@ ExtPhpCopilot
 | --- | --- |
 | `ExtPhpCopilot\CopilotConfig` | Immutable configuration object for the wrapper. |
 | `ExtPhpCopilot\Copilot` | High-level client wrapper for authentication, sessions, and prompt execution. |
+| `ExtPhpCopilot\Conversation` | One Copilot session with its own history, created by `Copilot::conversation()`. |
 
 ## Authentication Model
 
@@ -369,13 +370,39 @@ Verifies that Copilot authentication is available.
 $copilot->assertAuthenticated();
 ```
 
+### `conversation()`
+
+```php
+public function conversation(array $sessionConfig = []): ExtPhpCopilot\Conversation
+```
+
+Starts a new, independent conversation. It doesn't affect the default conversation used by `ask()` or any other conversation. Use it when you need several sessions or different session configs side by side.
+
+#### Parameters
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `$sessionConfig` | `array` | Session config merged with defaults from `CopilotConfig`. |
+
+#### Return Value
+
+Returns an `ExtPhpCopilot\Conversation`.
+
+#### Example
+
+```php
+$review = $copilot->conversation(['model' => 'gpt-5']);
+$event = $review->ask('Review this diff.');
+$review->close();
+```
+
 ### `createSession()`
 
 ```php
 public function createSession(array $sessionConfig = []): Copilot\Session
 ```
 
-Creates and stores a native session. A previously stored session is disconnected first.
+Creates the default conversation used by `ask()` and returns its native session. The previous default conversation is disconnected first. Conversations created with `conversation()` are not affected.
 
 #### Parameters
 
@@ -403,7 +430,9 @@ $session = $copilot->createSession([
 public function ask(string $prompt, array $messageOptions = [], array $sessionConfig = []): ?array
 ```
 
-Creates a session when needed, sends a prompt, waits for one response event, and returns the decoded event.
+Sends a prompt in the default conversation, creating it on first use. Waits for one response event and returns the decoded event.
+
+`$sessionConfig` applies only when the default conversation is created. Passing the same config again, or an empty one, is fine. Passing a different config afterwards throws `ConfigurationException`. Use `conversation()` or `createSession()` instead.
 
 #### Parameters
 
@@ -411,7 +440,13 @@ Creates a session when needed, sends a prompt, waits for one response event, and
 | --- | --- | --- |
 | `$prompt` | `string` | User prompt to send. |
 | `$messageOptions` | `array` | Message options, such as `timeoutSeconds`. |
-| `$sessionConfig` | `array` | Optional session config for a new session. |
+| `$sessionConfig` | `array` | Optional session config, used when the default conversation is created. |
+
+#### Throws
+
+| Exception | Condition |
+| --- | --- |
+| `ExtPhpCopilot\Exception\ConfigurationException` | `$sessionConfig` differs from the config the default conversation was created with. |
 
 #### Return Value
 
@@ -451,7 +486,7 @@ $models = json_decode($copilot->client()->modelsJson(), true, 512, JSON_THROW_ON
 public function session(): ?Copilot\Session
 ```
 
-Returns the stored native session, if one has been created.
+Returns the native session of the default conversation, if one has been created.
 
 #### Return Value
 
@@ -472,7 +507,7 @@ if ($session !== null) {
 public function close(): void
 ```
 
-Disconnects the stored session and stops the native client.
+Disconnects every conversation this instance created (including the default one), then stops the native client.
 
 #### Example
 
@@ -483,6 +518,44 @@ try {
     $copilot->close();
 }
 ```
+
+## `ExtPhpCopilot\Conversation`
+
+### Description
+
+One Copilot session with its own message history. Create it with `Copilot::conversation()`; the constructor is internal.
+
+### `ask()`
+
+```php
+public function ask(string $prompt, array $messageOptions = []): ?array
+```
+
+Sends a prompt, waits for one response event, and returns the decoded event, or `null` if none arrives before the timeout. `timeoutSeconds` defaults to the `CopilotConfig` value.
+
+### `id()`
+
+```php
+public function id(): string
+```
+
+Returns the Copilot session ID, for example to resume it later with `Copilot\Client::resumeSession()`.
+
+### `session()`
+
+```php
+public function session(): Copilot\Session
+```
+
+Returns the native session for lower-level calls such as streaming with `nextEventJson()`.
+
+### `close()`
+
+```php
+public function close(): void
+```
+
+Disconnects the session. Safe to call more than once. Later calls throw `Copilot session is disconnected`.
 
 ## See Also
 

@@ -17,6 +17,13 @@ All notable changes to this project will be documented in this file.
 - A known option key with the wrong type now throws an exception naming the key instead of being silently ignored. `null` values count as absent, and `[]` counts as an empty object.
 - Native `Copilot\Client` and `Copilot\Session` share one live-handle module. The handle lock is no longer held during blocking SDK calls.
 - `Session::nextEventJson()` now skips events dropped by a lagging reader, and it throws `Copilot session event stream is closed` when the stream has ended. Before, it returned `null` as if timed out.
+- `Copilot::ask()` now throws `ConfigurationException` when `$sessionConfig` differs from the config the default conversation was created with. Before, it was silently ignored.
+- `Copilot::close()` now disconnects every conversation it created before stopping the client.
+
+### Added
+
+- `ExtPhpCopilot\Conversation` and `Copilot::conversation()` for independent sessions side by side.
+- Unit tests for the `Copilot` facade, using in-memory fakes of the native classes.
 
 ### Removed
 
