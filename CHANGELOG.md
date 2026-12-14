@@ -4,6 +4,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `Copilot\Session::setModel()` accepts every SDK model-switch option: `reasoningSummary`, `contextTier`, `modelCapabilities`, `autoTier`, `fusionTier`, and `resetAutoTier`, alongside `reasoningEffort`. Unknown enum values throw instead of being ignored.
+
 ## [0.2.0] - 2026-12-14
 
 ### Changed
