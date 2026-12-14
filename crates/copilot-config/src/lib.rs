@@ -176,9 +176,102 @@ pub fn message_options<'a>(prompt: String, input: impl Into<Input<'a>>) -> Resul
 
 pub fn set_model_options<'a>(input: impl Into<Input<'a>>) -> Result<Option<SetModelOptions>> {
     let o = Options::parse(input.into())?;
+    let mut options = SetModelOptions::default();
+    let mut any = false;
 
-    Ok(o.string("reasoningEffort")?
-        .map(|effort| SetModelOptions::default().with_reasoning_effort(effort)))
+    if let Some(effort) = o.string("reasoningEffort")? {
+        options = options.with_reasoning_effort(effort);
+        any = true;
+    }
+    // ReasoningSummary is not re-exported by the SDK, so the field's type is inferred.
+    if let Some(summary) = o.one_of("reasoningSummary", &["none", "concise", "detailed"])? {
+        options.reasoning_summary = Some(sdk_enum(summary)?);
+        any = true;
+    }
+    if let Some(tier) = o.one_of("contextTier", &["default", "long_context"])? {
+        options.context_tier = Some(sdk_enum(tier)?);
+        any = true;
+    }
+    if let Some(capabilities) = o.get("modelCapabilities") {
+        options.model_capabilities = Some(model_capabilities(capabilities.clone())?);
+        any = true;
+    }
+
+    let auto_tier = o.string("autoTier")?;
+    let fusion_tier = o.one_of("fusionTier", &["standard", "high", "max"])?;
+    let reset_auto_tier = o.bool("resetAutoTier")?.unwrap_or(false);
+    if usize::from(auto_tier.is_some())
+        + usize::from(fusion_tier.is_some())
+        + usize::from(reset_auto_tier)
+        > 1
+    {
+        return Err(ConfigError::new(
+            "autoTier, fusionTier and resetAutoTier cannot be combined",
+        ));
+    }
+    if let Some(tier) = auto_tier {
+        if tier.is_empty() {
+            return Err(ConfigError::new("autoTier must not be empty"));
+        }
+        options = options.with_auto_tier(sdk_enum(tier)?);
+        any = true;
+    } else if let Some(tier) = fusion_tier {
+        options = options.with_fusion_tier(sdk_enum(tier)?);
+        any = true;
+    } else if reset_auto_tier {
+        options = options.with_reset_auto_tier();
+        any = true;
+    }
+
+    Ok(any.then_some(options))
+}
+
+/// Converts an already-validated string into an SDK enum through its serde form.
+fn sdk_enum<T: DeserializeOwned>(value: String) -> Result<T> {
+    serde_json::from_value(Value::String(value))
+        .map_err(|error| ConfigError::new(error.to_string()))
+}
+
+/// Parses `modelCapabilities`, turning nested empty PHP arrays into objects and
+/// validating `adaptive_thinking`, which the SDK enum would map to `Unknown`.
+fn model_capabilities<T: DeserializeOwned>(mut value: Value) -> Result<T> {
+    const KEY: &str = "modelCapabilities";
+    empty_array_to_object(&mut value);
+    let root = value
+        .as_object_mut()
+        .ok_or_else(|| wrong_type(KEY, "an object"))?;
+
+    for section in ["supports", "limits"] {
+        if let Some(inner) = root.get_mut(section) {
+            empty_array_to_object(inner);
+            if section == "limits"
+                && let Some(vision) = inner.get_mut("vision")
+            {
+                empty_array_to_object(vision);
+            }
+        }
+    }
+
+    const ADAPTIVE: [&str; 4] = ["unsupported", "optional", "required", "adaptive_only"];
+    if let Some(adaptive) = root
+        .get("supports")
+        .and_then(|supports| supports.get("adaptive_thinking"))
+        .filter(|adaptive| !adaptive.is_null())
+        && !adaptive.as_str().is_some_and(|a| ADAPTIVE.contains(&a))
+    {
+        return Err(ConfigError::new(format!(
+            "{KEY}.supports.adaptive_thinking must be one of: {}",
+            ADAPTIVE.join(", ")
+        )));
+    }
+
+    serde_json::from_value(value).map_err(|error| ConfigError::new(format!("{KEY}: {error}")))
+}
+
+fn empty_array_to_object(value: &mut Value) {
+    if matches!(value, Value::Array(items) if items.is_empty()) {
+        *value = Value::Object(Map::new());
+    }
 }
 
 /// One field table for both create and resume: the SDK exposes identical
@@ -389,6 +482,17 @@ impl Options {
             .transpose()
     }
 
+    /// A string restricted to `allowed`; the SDK's own enums would silently accept anything.
+    fn one_of(&self, key: &str, allowed: &[&str]) -> Result<Option<String>> {
+        match self.string(key)? {
+            Some(value) if !allowed.contains(&value.as_str()) => Err(ConfigError::new(format!(
+                "{key} must be one of: {}",
+                allowed.join(", ")
+            ))),
+            value => Ok(value),
+        }
+    }
+
     fn first_string(&self, keys: &[&str]) -> Result<Option<String>> {
         for key in keys {
             if let Some(value) = self.string(key)? {
@@ -560,6 +664,119 @@ mod tests {
 
         let error = client_options(Some(r#"{"transport":"tcp"}"#)).unwrap_err();
         assert_eq!(error.to_string(), "transport must be a JSON object");
+    }
+
+    #[test]
+    fn parses_every_set_model_option() {
+        use github_copilot_sdk::types::{AutoTier, AutoTierPreference, ContextTier, FusionTier};
+
+        let options = set_model_options(serde_json::json!({
+            "reasoningEffort": "high",
+            "reasoning_summary": "concise",
+            "contextTier": "long_context",
+            "modelCapabilities": {"supports": {"vision": false}, "limits": {"max_prompt_tokens": 1000}},
+            "autoTier": "intelligence",
+        }))
+        .unwrap()
+        .unwrap();
+
+        assert_eq!(options.reasoning_effort.as_deref(), Some("high"));
+        assert_eq!(
+            serde_json::to_value(&options.reasoning_summary).unwrap(),
+            "concise"
+        );
+        assert_eq!(options.context_tier, Some(ContextTier::LongContext));
+        let capabilities = options.model_capabilities.unwrap();
+        assert_eq!(capabilities.supports.unwrap().vision, Some(false));
+        assert_eq!(capabilities.limits.unwrap().max_prompt_tokens, Some(1000));
+        assert_eq!(
+            options.auto_tier,
+            Some(AutoTierPreference::Tier(AutoTier::Intelligence))
+        );
+
+        let fusion = set_model_options(serde_json::json!({"fusionTier": "max"}))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            fusion.auto_tier,
+            Some(AutoTierPreference::Fusion(FusionTier::Max))
+        );
+
+        let reset = set_model_options(serde_json::json!({"resetAutoTier": true}))
+            .unwrap()
+            .unwrap();
+        assert_eq!(reset.auto_tier, Some(AutoTierPreference::Reset));
+        assert!(
+            set_model_options(serde_json::json!({"resetAutoTier": false}))
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_set_model_options() {
+        let error =
+            set_model_options(serde_json::json!({"reasoningSummary": "short"})).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "reasoningSummary must be one of: none, concise, detailed"
+        );
+
+        let error = set_model_options(serde_json::json!({"contextTier": "huge"})).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "contextTier must be one of: default, long_context"
+        );
+
+        let error =
+            set_model_options(serde_json::json!({"autoTier": "fast", "fusionTier": "high"}))
+                .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "autoTier, fusionTier and resetAutoTier cannot be combined"
+        );
+
+        assert!(set_model_options(serde_json::json!({"autoTier": ""})).is_err());
+        assert!(set_model_options(serde_json::json!({"modelCapabilities": "x"})).is_err());
+
+        let error = set_model_options(serde_json::json!({
+            "modelCapabilities": {"supports": {"adaptive_thinking": "requried"}}
+        }))
+        .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "modelCapabilities.supports.adaptive_thinking must be one of: unsupported, optional, required, adaptive_only"
+        );
+    }
+
+    #[test]
+    fn accepts_empty_php_arrays_inside_model_capabilities() {
+        let options = set_model_options(serde_json::json!({
+            "modelCapabilities": {
+                "supports": [],
+                "limits": {"max_prompt_tokens": 1000, "vision": {"supported_media_types": []}}
+            }
+        }))
+        .unwrap()
+        .unwrap();
+        let limits = options.model_capabilities.unwrap().limits.unwrap();
+        assert_eq!(limits.max_prompt_tokens, Some(1000));
+        assert_eq!(limits.vision.unwrap().supported_media_types, Some(vec![]));
+
+        let options = set_model_options(serde_json::json!({
+            "modelCapabilities": {"limits": {"vision": []}, "supports": {"adaptive_thinking": "adaptive_only"}}
+        }))
+        .unwrap()
+        .unwrap();
+        assert!(
+            options
+                .model_capabilities
+                .unwrap()
+                .limits
+                .unwrap()
+                .vision
+                .is_some()
+        );
     }
 
     #[test]

@@ -367,7 +367,7 @@ Aborts the active Copilot operation for the session.
 public function setModel(string $model, array|string|null $options = null): void
 ```
 
-Changes the session model.
+Changes the session model. The conversation history is kept. See [Set-Model Options](COPILOT-OPTIONS.md#set-model-options) for reasoning, context tier, capability, and Auto routing options.
 
 #### Example
 

@@ -188,14 +188,28 @@ Set-model options configure a session model change.
 
 | Option | Type | Alias | Description |
 | --- | --- | --- | --- |
-| `reasoningEffort` | `string` | `reasoning_effort` | Requested reasoning effort for the new model. |
+| `reasoningEffort` | `string` | `reasoning_effort` | Requested reasoning effort for the new model, for example `low`, `medium`, `high`, `xhigh`, or `max`. |
+| `reasoningSummary` | `string` | `reasoning_summary` | `none`, `concise`, or `detailed`. `none` suppresses reasoning summaries. |
+| `contextTier` | `string` | `context_tier` | `default` or `long_context`. |
+| `modelCapabilities` | `array` | `model_capabilities` | Capability overrides: `supports` (`vision`, `toolCalls`, `reasoningEffort`, `adaptive_thinking`) and `limits` (`max_prompt_tokens`, `max_output_tokens`, `max_context_window_tokens`, `vision`). Only the keys you set are applied. |
+| `autoTier` | `string` | `auto_tier` | Auto routing tier, for example `efficiency`, `balance`, `intelligence`, or `fast`. Only valid when the model is `auto`. |
+| `fusionTier` | `string` | `fusion_tier` | Copilot Fusion tier: `standard`, `high`, or `max`. Valid when the model is `fusion` or `auto`. |
+| `resetAutoTier` | `bool` | `reset_auto_tier` | `true` returns to the provider's default Auto routing. |
+
+`autoTier`, `fusionTier`, and `resetAutoTier` are mutually exclusive. Leaving all three out keeps the current Auto routing preference. An unknown `reasoningSummary`, `contextTier`, or `fusionTier` value throws.
+
+The `modelCapabilities` sub-keys are the SDK's own names: snake_case for the `limits` keys and `adaptive_thinking`, camelCase for the rest. `adaptive_thinking` must be `unsupported`, `optional`, `required`, or `adaptive_only`. An empty array is accepted for `supports`, `limits`, and `limits.vision`.
 
 ### Example
 
 ```php
 $session->setModel('gpt-5', [
     'reasoningEffort' => 'high',
+    'reasoningSummary' => 'concise',
+    'contextTier' => 'long_context',
 ]);
+
+$session->setModel('auto', ['autoTier' => 'intelligence']);
 ```
 
 ## See Also
