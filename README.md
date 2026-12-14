@@ -135,7 +135,8 @@ The release workflow currently defaults `COPILOT_CLI_VERSION` to GitHub Copilot 
 
 Available releases are published on GitHub:
 
-- [v0.2.0](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.2.0) latest, adds native PHP array methods, `Conversation`, and `github-copilot-sdk` 1.0.35 with GitHub Copilot CLI `1.0.112`; deprecates the `*Json` methods.
+- [v0.2.1](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.2.1) latest, makes `Copilot\Session::setModel()` accept every SDK model-switch option (reasoning summary, context tier, capability overrides, Auto and Fusion tiers).
+- [v0.2.0](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.2.0) adds native PHP array methods, `Conversation`, and `github-copilot-sdk` 1.0.35 with GitHub Copilot CLI `1.0.112`; deprecates the `*Json` methods.
 - [v0.1.6](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.1.6) resolves Dependabot alerts for locked Rust dependencies.
 - [v0.1.5](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.1.5) embeds GitHub Copilot CLI `1.0.62` by default in release builds.
 - [v0.1.4](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.1.4) updates to `github-copilot-sdk` 1.0.1 and the SDK `bundled-cli` feature.
