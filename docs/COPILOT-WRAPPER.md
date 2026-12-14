@@ -477,7 +477,7 @@ Returns `Copilot\Client`.
 #### Example
 
 ```php
-$models = json_decode($copilot->client()->modelsJson(), true, 512, JSON_THROW_ON_ERROR);
+$models = $copilot->client()->models();
 ```
 
 ### `session()`
@@ -547,7 +547,7 @@ Returns the Copilot session ID, for example to resume it later with `Copilot\Cli
 public function session(): Copilot\Session
 ```
 
-Returns the native session for lower-level calls such as streaming with `nextEventJson()`.
+Returns the native session for lower-level calls such as streaming with `nextEvent()`.
 
 ### `close()`
 

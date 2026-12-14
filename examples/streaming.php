@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 use Copilot\Client;
 
-$client = new Client(json_encode([
+$client = new Client([
     'cwd' => getcwd(),
-], JSON_THROW_ON_ERROR));
+]);
 
-$session = $client->createSession(json_encode([
+$session = $client->createSession([
     'streaming' => true,
     'permissionPolicy' => 'deny_all',
-], JSON_THROW_ON_ERROR));
+]);
 
 try {
     $session->send('Write a short haiku about PHP extensions.');
 
-    while ($eventJson = $session->nextEventJson(30000)) {
-        $event = json_decode($eventJson, true, 512, JSON_THROW_ON_ERROR);
+    while (($event = $session->nextEvent(30000)) !== null) {
         if (($event['type'] ?? null) === 'assistant.message_delta') {
             echo $event['data']['delta'] ?? '';
         }

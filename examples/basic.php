@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 use Copilot\Client;
 
-$client = new Client(json_encode([
+$client = new Client([
     'cwd' => getcwd(),
     'logLevel' => 'info',
-], JSON_THROW_ON_ERROR));
+]);
 
-$session = $client->createSession(json_encode([
+$session = $client->createSession([
     'streaming' => false,
     'permissionPolicy' => 'deny_all',
-], JSON_THROW_ON_ERROR));
+]);
 
 try {
-    echo $session->sendAndWaitJson('Say hello from ext-php-copilot in one sentence.', json_encode([
+    $event = $session->sendAndWait('Say hello from ext-php-copilot in one sentence.', [
         'timeoutSeconds' => 60,
-    ], JSON_THROW_ON_ERROR));
-    echo PHP_EOL;
+    ]);
+    echo $event['data']['content'] ?? '', PHP_EOL;
 } finally {
     $session->disconnect();
     $client->stop();

@@ -74,32 +74,27 @@ try {
 
 ### Description
 
-Use `Copilot\Client` and `Copilot\Session` directly when you need raw JSON options or streaming/session control.
+Use `Copilot\Client` and `Copilot\Session` directly when you need raw SDK options or streaming/session control.
 
 ### Example
 
 ```php
 use Copilot\Client;
 
-$client = new Client(json_encode([
+$client = new Client([
     'cwd' => getcwd(),
     'githubToken' => getenv('GITHUB_COPILOT_TOKEN'),
     'useLoggedInUser' => false,
     'copilotHome' => __DIR__ . '/../var/copilot',
-], JSON_THROW_ON_ERROR));
+]);
 
-$session = $client->createSession(json_encode([
+$session = $client->createSession([
     'model' => 'gpt-5',
     'streaming' => true,
     'permissionPolicy' => 'deny_all',
-], JSON_THROW_ON_ERROR));
+]);
 
-$event = json_decode(
-    $session->sendAndWaitJson('Explain this project in one paragraph.'),
-    true,
-    512,
-    JSON_THROW_ON_ERROR
-);
+$event = $session->sendAndWait('Explain this project in one paragraph.');
 
 $session->disconnect();
 $client->stop();
@@ -109,18 +104,18 @@ $client->stop();
 
 ### Description
 
-Call `Copilot\Client::modelsJson()` to inspect available model metadata.
+Call `Copilot\Client::models()` to inspect available model metadata.
 
 ### Example
 
 ```php
-$client = new Copilot\Client(json_encode([
+$client = new Copilot\Client([
     'githubToken' => getenv('GITHUB_COPILOT_TOKEN'),
     'useLoggedInUser' => false,
     'copilotHome' => __DIR__ . '/../var/copilot',
-], JSON_THROW_ON_ERROR));
+]);
 
-$models = json_decode($client->modelsJson(), true, 512, JSON_THROW_ON_ERROR);
+$models = $client->models();
 print_r($models);
 
 $client->stop();
@@ -135,17 +130,16 @@ Create a streaming session, send a prompt with immediate delivery, and poll for 
 ### Example
 
 ```php
-$session = $client->createSession(json_encode([
+$session = $client->createSession([
     'streaming' => true,
     'permissionPolicy' => 'deny_all',
-], JSON_THROW_ON_ERROR));
+]);
 
-$session->send('Write a short haiku about PHP extensions.', json_encode([
+$session->send('Write a short haiku about PHP extensions.', [
     'mode' => 'immediate',
-], JSON_THROW_ON_ERROR));
+]);
 
-while (($eventJson = $session->nextEventJson(1000)) !== null) {
-    $event = json_decode($eventJson, true, 512, JSON_THROW_ON_ERROR);
+while (($event = $session->nextEvent(1000)) !== null) {
     echo $event['type'] ?? 'event', PHP_EOL;
 }
 ```

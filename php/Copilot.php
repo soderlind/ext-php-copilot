@@ -25,7 +25,7 @@ final class Copilot
         }
 
         $this->conversations = new \WeakMap();
-        $this->client = new \Copilot\Client(Json::encode($this->clientOptions()));
+        $this->client = new \Copilot\Client($this->clientOptions());
     }
 
     /**
@@ -51,7 +51,7 @@ final class Copilot
      */
     public function authStatus(): array
     {
-        return Json::decodeObject($this->client->authStatusJson());
+        return $this->client->authStatus();
     }
 
     public function assertAuthenticated(): void
@@ -172,7 +172,7 @@ final class Copilot
      */
     private function open(array $config): Conversation
     {
-        $session = $this->client->createSession(Json::encode($config));
+        $session = $this->client->createSession($config);
         $conversation = new Conversation($session, $this->config->timeoutSeconds);
         $this->conversations[$conversation] = true;
 

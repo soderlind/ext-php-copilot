@@ -4,21 +4,21 @@
 
 ## Summary
 
-Native API methods accept JSON-encoded option objects. Wrapper methods accept PHP arrays and encode them before calling the native extension.
+Native and wrapper methods accept options as PHP arrays. Native methods still accept a JSON-encoded string, but that is deprecated and will be removed in 0.3.0.
 
 Option names use camelCase. Every key also accepts its snake_case form (for example `timeoutSeconds` or `timeout_seconds`); the camelCase key wins when both are present.
 
-Unknown keys are ignored. A known key with the wrong type (for example `"streaming": "yes"`) throws an exception that names the key. `null` values are treated as absent, and an empty JSON array (`[]`, what PHP's `json_encode([])` produces) is treated as an empty options object.
+Unknown keys are ignored. A known key with the wrong type (for example `'streaming' => 'yes'`) throws an exception that names the key. `null` values are treated as absent, and an empty array `[]` is accepted wherever an object or map is expected.
 
 ## Option Groups
 
 | Group | Used by |
 | --- | --- |
-| Client options | `new Copilot\Client($optionsJson)`, `CopilotConfig::$clientOptions` |
+| Client options | `new Copilot\Client($options)`, `CopilotConfig::$clientOptions` |
 | Transport options | `clientOptions['transport']` |
 | Telemetry options | `clientOptions['telemetry']` |
 | Session options | `createSession()`, `resumeSession()`, `CopilotConfig::$sessionConfig`, `Copilot::ask()` |
-| Message options | `send()`, `sendAndWaitJson()`, `Copilot::ask()` |
+| Message options | `send()`, `sendAndWait()`, `Copilot::ask()` |
 | Set-model options | `Copilot\Session::setModel()` |
 
 ## Client Options
@@ -50,13 +50,13 @@ Client options control Copilot CLI process startup, authentication, transport, a
 ### Example
 
 ```php
-$client = new Copilot\Client(json_encode([
+$client = new Copilot\Client([
     'cwd' => getcwd(),
     'githubToken' => getenv('GITHUB_COPILOT_TOKEN'),
     'useLoggedInUser' => false,
     'copilotHome' => __DIR__ . '/../var/copilot',
     'logLevel' => 'info',
-], JSON_THROW_ON_ERROR));
+]);
 ```
 
 ## Transport Options
@@ -92,14 +92,14 @@ Telemetry options configure SDK telemetry export. Avoid `captureContent` unless 
 ### Example
 
 ```php
-$client = new Copilot\Client(json_encode([
+$client = new Copilot\Client([
     'telemetry' => [
         'exporterType' => 'file',
         'filePath' => __DIR__ . '/../var/copilot-telemetry.jsonl',
         'sourceName' => 'my-php-app',
         'captureContent' => false,
     ],
-], JSON_THROW_ON_ERROR));
+]);
 ```
 
 ## Session Options
@@ -145,12 +145,12 @@ Session options configure a Copilot conversation session. The wrapper merges `Co
 ### Example
 
 ```php
-$session = $client->createSession(json_encode([
+$session = $client->createSession([
     'model' => 'gpt-5',
     'clientName' => 'my-php-app',
     'streaming' => true,
     'permissionPolicy' => 'deny_all',
-], JSON_THROW_ON_ERROR));
+]);
 ```
 
 ## Message Options
@@ -164,9 +164,9 @@ Message options configure prompt delivery and wait behavior.
 | Option | Type | Alias | Description |
 | --- | --- | --- | --- |
 | `mode` | `string` | none | Delivery mode, commonly `enqueue` or `immediate`. |
-| `timeoutSeconds` | `int` | `timeout_seconds` | Wait timeout in seconds for `sendAndWaitJson()` or `ask()`. |
+| `timeoutSeconds` | `int` | `timeout_seconds` | Wait timeout in seconds for `sendAndWait()` or `ask()`. |
 | `timeoutMs` | `int` | `timeout_ms` | Wait timeout in milliseconds. |
-| `attachments` | `array` | none | SDK attachment JSON array. |
+| `attachments` | `array` | none | SDK attachment list. |
 | `requestHeaders` | `array<string,string>` | `request_headers` | Request header map. |
 | `traceparent` | `string` | none | W3C traceparent value. |
 | `tracestate` | `string` | none | W3C tracestate value. |
@@ -174,11 +174,11 @@ Message options configure prompt delivery and wait behavior.
 ### Example
 
 ```php
-$event = json_decode($session->sendAndWaitJson('Summarize this class.', json_encode([
+$event = $session->sendAndWait('Summarize this class.', [
     'mode' => 'immediate',
     'timeoutSeconds' => 90,
     'requestHeaders' => ['x-request-id' => bin2hex(random_bytes(8))],
-], JSON_THROW_ON_ERROR)), true, 512, JSON_THROW_ON_ERROR);
+]);
 ```
 
 ## Set-Model Options
@@ -196,9 +196,9 @@ Set-model options configure a session model change.
 ### Example
 
 ```php
-$session->setModel('gpt-5', json_encode([
+$session->setModel('gpt-5', [
     'reasoningEffort' => 'high',
-], JSON_THROW_ON_ERROR));
+]);
 ```
 
 ## See Also

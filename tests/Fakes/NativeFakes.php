@@ -12,22 +12,22 @@ final class Client
     public array $sessions = [];
     public bool $stopped = false;
 
-    public function __construct(public readonly ?string $optionsJson = null)
+    public function __construct(public readonly array|string|null $options = null)
     {
     }
 
-    public function createSession(?string $configJson = null): Session
+    public function createSession(array|string|null $config = null): Session
     {
         $this->assertRunning();
 
-        return $this->sessions[] = new Session('session-' . (count($this->sessions) + 1), (string) $configJson);
+        return $this->sessions[] = new Session('session-' . (count($this->sessions) + 1), $config ?? []);
     }
 
-    public function authStatusJson(): string
+    public function authStatus(): array
     {
         $this->assertRunning();
 
-        return '{"isAuthenticated":true}';
+        return ['isAuthenticated' => true];
     }
 
     public function stop(): void
@@ -47,7 +47,7 @@ final class Session
 {
     public bool $disconnected = false;
 
-    public function __construct(private readonly string $id, public readonly string $configJson)
+    public function __construct(private readonly string $id, public readonly array|string $config)
     {
     }
 
@@ -58,15 +58,11 @@ final class Session
         return $this->id;
     }
 
-    public function sendAndWaitJson(string $prompt, ?string $optionsJson = null): string
+    public function sendAndWait(string $prompt, array|string|null $options = null): ?array
     {
         $this->assertConnected();
 
-        return json_encode([
-            'session' => $this->id,
-            'prompt' => $prompt,
-            'options' => json_decode((string) $optionsJson, true),
-        ], JSON_THROW_ON_ERROR);
+        return ['session' => $this->id, 'prompt' => $prompt, 'options' => $options];
     }
 
     public function disconnect(): void

@@ -5,6 +5,7 @@ mod handle;
 mod options;
 mod runtime;
 mod session;
+mod zval;
 
 use ext_php_rs::prelude::*;
 
