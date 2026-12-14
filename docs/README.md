@@ -15,7 +15,7 @@ Prefer the wrapper for applications, plugins, workers, and CLI commands. Use the
 
 | Document | Description |
 | --- | --- |
-| [COPILOT-WRAPPER.md](COPILOT-WRAPPER.md) | Wrapper API reference for `ExtPhpCopilot\CopilotConfig` and `ExtPhpCopilot\Copilot`. |
+| [COPILOT-WRAPPER.md](COPILOT-WRAPPER.md) | Wrapper API reference for `ExtPhpCopilot\CopilotConfig`, `ExtPhpCopilot\Copilot`, and `ExtPhpCopilot\Conversation`. |
 | [COPILOT-NATIVE.md](COPILOT-NATIVE.md) | Native extension reference for `copilot_sdk_version()`, `Copilot\Client`, and `Copilot\Session`. |
 | [COPILOT-OPTIONS.md](COPILOT-OPTIONS.md) | Option reference for clients, transports, telemetry, sessions, messages, and model changes. |
 | [COPILOT-EXAMPLES.md](COPILOT-EXAMPLES.md) | Runnable examples, acceptance test flow, and common usage recipes. |
@@ -27,6 +27,7 @@ Prefer the wrapper for applications, plugins, workers, and CLI commands. Use the
 | Generic PHP app integration | `ExtPhpCopilot\Copilot` |
 | Token-based web application auth | `ExtPhpCopilot\Copilot::fromEnvironment()` |
 | Local CLI development with existing login state | `ExtPhpCopilot\Copilot::forCliUser()` |
+| Several independent sessions side by side | `ExtPhpCopilot\Copilot::conversation()` |
 | Model listing, raw status, or SDK method calls | `Copilot\Client` |
 | Streaming events or manual session control | `Copilot\Session` |
 

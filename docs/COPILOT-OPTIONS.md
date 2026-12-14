@@ -42,7 +42,6 @@ Client options control Copilot CLI process startup, authentication, transport, a
 | `logLevel` | `string` | `log_level` | `none`, `error`, `warning`, `warn`, `info`, `debug`, `all`, or `trace`. |
 | `sessionIdleTimeoutSeconds` | `int` | `session_idle_timeout_seconds` | CLI server idle timeout in seconds. |
 | `copilotHome` | `string` | `copilot_home` | Isolated Copilot state directory. |
-| `tcpConnectionToken` | `string` | `tcp_connection_token` | Token for TCP/external transport. |
 | `remote` | `bool` | none | Enables remote session support. |
 | `transport` | `array` | none | Transport config. See [Transport Options](#transport-options). |
 | `telemetry` | `array` | none | Telemetry config. See [Telemetry Options](#telemetry-options). |
@@ -72,6 +71,8 @@ $client = new Copilot\Client([
 | `stdio` | none | `['transport' => ['type' => 'stdio']]` |
 | `tcp` | `port`, defaults to `0` | `['transport' => ['type' => 'tcp', 'port' => 4141]]` |
 | `external` | `host`, `port`; host defaults to `127.0.0.1`, port defaults to `0` | `['transport' => ['type' => 'external', 'host' => '127.0.0.1', 'port' => 4141]]` |
+
+`tcp` and `external` also accept `connectionToken` (alias `tcpConnectionToken`), the token the CLI server expects on the connection. An unknown `type` throws.
 
 ## Telemetry Options
 
@@ -116,29 +117,25 @@ Session options configure a Copilot conversation session. The wrapper merges `Co
 | `model` | `string` | Model name. |
 | `clientName` | `string` | App/client display name. |
 | `reasoningEffort` | `string` | Requested reasoning effort. |
+| `contextTier` | `string` | Context window tier, for example `default` or `long_context`. |
 | `streaming` | `bool` | Enables streaming events. |
-| `systemMessage` | `string` | Session system instructions. |
+| `systemMessage` | `array` | System message config: `mode`, `content`, and `sections`. |
 | `availableTools` | `array` | Tool allow-list passed to the SDK. |
 | `excludedTools` | `array` | Tool deny-list passed to the SDK. |
 | `mcpServers` | `array` | MCP server configuration passed to the SDK. |
 | `enableConfigDiscovery` | `bool` | Allows SDK config discovery. |
-| `requestUserInput` | `mixed` | SDK user-input callback/config field. |
-| `requestPermission` | `mixed` | SDK permission callback/config field. |
-| `requestElicitation` | `mixed` | SDK elicitation callback/config field. |
-| `requestExitPlanMode` | `mixed` | SDK exit-plan callback/config field. |
-| `requestAutoModeSwitch` | `mixed` | SDK auto-mode callback/config field. |
 | `skillDirectories` | `string[]` | Skill directories. |
 | `instructionDirectories` | `string[]` | Instruction directories. |
 | `disabledSkills` | `string[]` | Skills to disable. |
 | `customAgents` | `array` | Custom agent definitions. |
-| `defaultAgent` | `string` | Default agent name. |
+| `defaultAgent` | `array` | Default agent config, for example `['excludedTools' => [...]]`. |
 | `agent` | `string` | Agent for the session. |
-| `infiniteSessions` | `bool` | Enables infinite sessions when supported by SDK. |
-| `provider` | `string` | Provider override. |
+| `infiniteSessions` | `array` | Infinite session config: `enabled`, `backgroundCompactionThreshold`, `bufferExhaustionThreshold`. |
+| `provider` | `array` | Custom model provider: `baseUrl` (required), `providerType`, `apiKey`, `headers`, `modelId`, and other SDK `ProviderConfig` fields. |
 | `enableSessionTelemetry` | `bool` | Enables session telemetry. |
 | `configDir` | `string` | Config directory. |
 | `workingDirectory` | `string` | Session working directory. |
-| `gitHubToken` | `string` | Session-level GitHub token field accepted by the SDK. |
+| `gitHubToken` | `string` | Session-level GitHub token. `githubToken` is also accepted. |
 | `includeSubAgentStreamingEvents` | `bool` | Includes sub-agent streaming events. |
 | `permissionPolicy` | `string` | Extension helper: `deny_all`, `denyAll`, `approve_all`, or `approveAll`. Defaults to `deny_all`. |
 

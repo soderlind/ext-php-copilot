@@ -4,7 +4,7 @@
 
 ## Summary
 
-The wrapper API provides a PHP-native facade over the `Copilot\Client` and `Copilot\Session` extension classes. It handles JSON conversion, configuration validation, authentication checks, session reuse, and cleanup.
+The wrapper API provides a PHP-native facade over the `Copilot\Client` and `Copilot\Session` extension classes. It handles configuration validation, authentication checks, session reuse, and cleanup.
 
 Use this API for normal application code.
 

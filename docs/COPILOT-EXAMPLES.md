@@ -11,7 +11,7 @@ This page documents the bundled scripts and common usage recipes. Run examples w
 | Requirement | Description |
 | --- | --- |
 | Extension build | Run `cargo build` before executing examples. |
-| Extension path | macOS uses `target/debug/libext_php_copilot.dylib`; Linux uses `target/debug/libext_php_copilot.so`; Windows uses a `.dll`. |
+| Extension path | macOS uses `target/debug/libext_php_copilot.dylib`; Linux uses `target/debug/libext_php_copilot.so`; Windows uses `target/debug/ext_php_copilot.dll` (no `lib` prefix). |
 | Authentication | Set `GITHUB_COPILOT_TOKEN` or use explicit CLI-user configuration for local development. |
 
 ## Bundled Scripts
@@ -43,7 +43,7 @@ Replace the extension path with the Linux `.so` or Windows `.dll` path when runn
 
 ### Description
 
-Use `ExtPhpCopilot\Copilot` when integrating Copilot into an application. This flow keeps auth, JSON handling, session lifecycle, and cleanup in one wrapper.
+Use `ExtPhpCopilot\Copilot` when integrating Copilot into an application. This flow keeps auth, session lifecycle, and cleanup in one wrapper.
 
 ### Example
 
