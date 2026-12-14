@@ -7,9 +7,9 @@
 `ext-php-copilot` exposes GitHub Copilot to PHP 8.3 applications through two API layers:
 
 - `ExtPhpCopilot\Copilot`: a Composer-friendly wrapper for application code.
-- `Copilot\Client` and `Copilot\Session`: native extension classes for direct JSON-RPC access.
+- `Copilot\Client` and `Copilot\Session`: native extension classes for direct SDK access.
 
-Prefer the wrapper for applications, plugins, workers, and CLI commands. Use the native API when you need direct control over JSON payloads, streaming event polling, or SDK-specific options.
+Prefer the wrapper for applications, plugins, workers, and CLI commands. Use the native API when you need direct control over SDK payloads, streaming event polling, or SDK-specific options.
 
 ## Package Layout
 
@@ -17,7 +17,7 @@ Prefer the wrapper for applications, plugins, workers, and CLI commands. Use the
 | --- | --- |
 | [COPILOT-WRAPPER.md](COPILOT-WRAPPER.md) | Wrapper API reference for `ExtPhpCopilot\CopilotConfig` and `ExtPhpCopilot\Copilot`. |
 | [COPILOT-NATIVE.md](COPILOT-NATIVE.md) | Native extension reference for `copilot_sdk_version()`, `Copilot\Client`, and `Copilot\Session`. |
-| [COPILOT-OPTIONS.md](COPILOT-OPTIONS.md) | JSON option reference for clients, transports, telemetry, sessions, messages, and model changes. |
+| [COPILOT-OPTIONS.md](COPILOT-OPTIONS.md) | Option reference for clients, transports, telemetry, sessions, messages, and model changes. |
 | [COPILOT-EXAMPLES.md](COPILOT-EXAMPLES.md) | Runnable examples, acceptance test flow, and common usage recipes. |
 
 ## API Selection
@@ -53,17 +53,17 @@ try {
 ### Native API
 
 ```php
-$client = new Copilot\Client(json_encode([
+$client = new Copilot\Client([
     'githubToken' => getenv('GITHUB_COPILOT_TOKEN'),
     'useLoggedInUser' => false,
     'copilotHome' => __DIR__ . '/../var/copilot',
-], JSON_THROW_ON_ERROR));
+]);
 
-$session = $client->createSession(json_encode([
+$session = $client->createSession([
     'permissionPolicy' => 'deny_all',
-], JSON_THROW_ON_ERROR));
+]);
 
-$eventJson = $session->sendAndWaitJson('Explain this project in one paragraph.');
+$event = $session->sendAndWait('Explain this project in one paragraph.');
 
 $session->disconnect();
 $client->stop();

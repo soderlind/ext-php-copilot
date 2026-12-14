@@ -1,11 +1,13 @@
 use ext_php_rs::exception::PhpResult;
 use ext_php_rs::prelude::*;
+use ext_php_rs::types::Zval;
 use github_copilot_sdk::Client;
 
 use crate::handle::LiveHandle;
 use crate::options::{to_json, to_php_error};
 use crate::runtime::runtime;
 use crate::session::CopilotSession;
+use crate::zval::{input, to_php, to_value};
 
 #[php_class]
 #[php(name = "Copilot\\Client")]
@@ -15,9 +17,9 @@ pub struct CopilotClient {
 
 #[php_impl]
 impl CopilotClient {
-    pub fn __construct(options_json: Option<String>) -> PhpResult<Self> {
+    pub fn __construct(options: Option<&Zval>) -> PhpResult<Self> {
         let options =
-            copilot_config::client_options(options_json.as_deref()).map_err(to_php_error)?;
+            copilot_config::client_options(input(options, "options")?).map_err(to_php_error)?;
         let client = runtime()
             .block_on(Client::start(options))
             .map_err(to_php_error)?;
@@ -32,6 +34,34 @@ impl CopilotClient {
             .client
             .run(|c| async move { c.ping(message.as_deref()).await })?;
         to_json(&response)
+    }
+
+    pub fn models(&self) -> PhpResult<Zval> {
+        to_php(&self.client.run(|c| async move { c.list_models().await })?)
+    }
+
+    pub fn status(&self) -> PhpResult<Zval> {
+        to_php(&self.client.run(|c| async move { c.get_status().await })?)
+    }
+
+    pub fn auth_status(&self) -> PhpResult<Zval> {
+        to_php(
+            &self
+                .client
+                .run(|c| async move { c.get_auth_status().await })?,
+        )
+    }
+
+    pub fn call(&self, method: String, params: Option<&Zval>) -> PhpResult<Zval> {
+        let params = match params.map(Zval::dereference) {
+            Some(zval) if !zval.is_null() => Some(to_value(zval, "params")?),
+            _ => None,
+        };
+        to_php(
+            &self
+                .client
+                .run(|c| async move { c.call(&method, params).await })?,
+        )
     }
 
     pub fn models_json(&self) -> PhpResult<String> {
@@ -63,9 +93,9 @@ impl CopilotClient {
         to_json(&response)
     }
 
-    pub fn create_session(&self, config_json: Option<String>) -> PhpResult<CopilotSession> {
+    pub fn create_session(&self, config: Option<&Zval>) -> PhpResult<CopilotSession> {
         let config =
-            copilot_config::session_config(config_json.as_deref()).map_err(to_php_error)?;
+            copilot_config::session_config(input(config, "config")?).map_err(to_php_error)?;
         let session = self
             .client
             .run(|c| async move { c.create_session(config).await })?;
@@ -75,9 +105,9 @@ impl CopilotClient {
     pub fn resume_session(
         &self,
         session_id: String,
-        config_json: Option<String>,
+        config: Option<&Zval>,
     ) -> PhpResult<CopilotSession> {
-        let config = copilot_config::resume_config(session_id, config_json.as_deref())
+        let config = copilot_config::resume_config(session_id, input(config, "config")?)
             .map_err(to_php_error)?;
         let session = self
             .client

@@ -1,5 +1,5 @@
-//! Config translation module: turns the JSON option strings passed from PHP into
-//! `github-copilot-sdk` configuration. Deliberately free of PHP/ext-php-rs so it
+//! Config translation module: turns the options passed from PHP (native arrays,
+//! or JSON strings on the deprecated path) into `github-copilot-sdk` configuration. Deliberately free of PHP/ext-php-rs so it
 //! can be tested with plain `cargo test -p copilot-config`.
 
 use std::collections::HashMap;
@@ -37,8 +37,34 @@ impl std::error::Error for ConfigError {}
 
 pub type Result<T> = std::result::Result<T, ConfigError>;
 
-pub fn client_options(input: Option<&str>) -> Result<ClientOptions> {
-    let o = Options::parse(input)?;
+/// Options as received from PHP: absent, a JSON string, or an already-decoded value.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Input<'a> {
+    None,
+    Json(&'a str),
+    Value(Value),
+}
+
+impl<'a> From<Option<&'a str>> for Input<'a> {
+    fn from(input: Option<&'a str>) -> Self {
+        input.map_or(Self::None, Self::Json)
+    }
+}
+
+impl From<Option<Value>> for Input<'_> {
+    fn from(input: Option<Value>) -> Self {
+        input.map_or(Self::None, Self::Value)
+    }
+}
+
+impl From<Value> for Input<'_> {
+    fn from(input: Value) -> Self {
+        Self::Value(input)
+    }
+}
+
+pub fn client_options<'a>(input: impl Into<Input<'a>>) -> Result<ClientOptions> {
+    let o = Options::parse(input.into())?;
     let mut options = ClientOptions::new();
 
     if let Some(path) = o.string("programPath")? {
@@ -94,8 +120,8 @@ pub fn client_options(input: Option<&str>) -> Result<ClientOptions> {
     Ok(options)
 }
 
-pub fn session_config(input: Option<&str>) -> Result<SessionConfig> {
-    let o = Options::parse(input)?;
+pub fn session_config<'a>(input: impl Into<Input<'a>>) -> Result<SessionConfig> {
+    let o = Options::parse(input.into())?;
     let mut config = SessionConfig::default();
 
     if let Some(session_id) = o.string("sessionId")? {
@@ -108,14 +134,17 @@ pub fn session_config(input: Option<&str>) -> Result<SessionConfig> {
     apply_session_fields(config, &o)
 }
 
-pub fn resume_config(session_id: String, input: Option<&str>) -> Result<ResumeSessionConfig> {
-    let o = Options::parse(input)?;
+pub fn resume_config<'a>(
+    session_id: String,
+    input: impl Into<Input<'a>>,
+) -> Result<ResumeSessionConfig> {
+    let o = Options::parse(input.into())?;
 
     apply_resume_fields(ResumeSessionConfig::new(SessionId::from(session_id)), &o)
 }
 
-pub fn message_options(prompt: String, input: Option<&str>) -> Result<MessageOptions> {
-    let o = Options::parse(input)?;
+pub fn message_options<'a>(prompt: String, input: impl Into<Input<'a>>) -> Result<MessageOptions> {
+    let o = Options::parse(input.into())?;
     let mut options = MessageOptions::new(prompt);
 
     if let Some(mode) = o.string("mode")? {
@@ -145,8 +174,8 @@ pub fn message_options(prompt: String, input: Option<&str>) -> Result<MessageOpt
     Ok(options)
 }
 
-pub fn set_model_options(input: Option<&str>) -> Result<Option<SetModelOptions>> {
-    let o = Options::parse(input)?;
+pub fn set_model_options<'a>(input: impl Into<Input<'a>>) -> Result<Option<SetModelOptions>> {
+    let o = Options::parse(input.into())?;
 
     Ok(o.string("reasoningEffort")?
         .map(|effort| SetModelOptions::default().with_reasoning_effort(effort)))
@@ -321,13 +350,14 @@ struct Options {
 }
 
 impl Options {
-    fn parse(input: Option<&str>) -> Result<Self> {
-        let raw = match input {
-            Some(raw) if !raw.trim().is_empty() => raw,
-            _ => return Ok(Self { map: Map::new() }),
+    fn parse(input: Input<'_>) -> Result<Self> {
+        let value = match input {
+            Input::None | Input::Value(Value::Null) => return Ok(Self { map: Map::new() }),
+            Input::Json(raw) if raw.trim().is_empty() => return Ok(Self { map: Map::new() }),
+            Input::Json(raw) => serde_json::from_str(raw)
+                .map_err(|error| ConfigError::new(format!("invalid options JSON: {error}")))?,
+            Input::Value(value) => value,
         };
-        let value: Value = serde_json::from_str(raw)
-            .map_err(|error| ConfigError::new(format!("invalid options JSON: {error}")))?;
 
         Self::from_value(value, "options")
     }
@@ -403,8 +433,7 @@ impl Options {
     fn string_map(&self, key: &str) -> Result<Option<HashMap<String, String>>> {
         self.get(key)
             .map(|value| {
-                value
-                    .as_object()
+                as_object(value)
                     .and_then(|object| {
                         object
                             .iter()
@@ -426,9 +455,24 @@ impl Options {
         self.get(key)
             .map(|value| {
                 serde_json::from_value(value.clone())
+                    .or_else(|error| match value {
+                        // An empty PHP array encodes as `[]` even where a map is expected.
+                        Value::Array(items) if items.is_empty() => {
+                            serde_json::from_value(Value::Object(Map::new())).map_err(|_| error)
+                        }
+                        _ => Err(error),
+                    })
                     .map_err(|error| ConfigError::new(format!("{key}: {error}")))
             })
             .transpose()
+    }
+}
+
+fn as_object(value: &Value) -> Option<std::borrow::Cow<'_, Map<String, Value>>> {
+    match value {
+        Value::Object(map) => Some(std::borrow::Cow::Borrowed(map)),
+        Value::Array(items) if items.is_empty() => Some(std::borrow::Cow::Owned(Map::new())),
+        _ => None,
     }
 }
 
@@ -489,7 +533,7 @@ mod tests {
 
     #[test]
     fn injects_resume_session_id() {
-        let config = resume_config("session-1".to_string(), None).unwrap();
+        let config = resume_config("session-1".to_string(), Input::None).unwrap();
 
         assert_eq!(config.session_id, SessionId::from("session-1"));
     }
@@ -527,5 +571,21 @@ mod tests {
                 .is_none()
         );
         assert!(session_config(Some("[1]")).is_err());
+
+        let options = client_options(Some(r#"{"env":[],"extraArgs":[]}"#)).unwrap();
+        assert!(options.extra_args.is_empty());
+        assert!(session_config(Some(r#"{"mcpServers":[]}"#)).is_ok());
+    }
+
+    #[test]
+    fn accepts_decoded_values_like_json() {
+        let value = serde_json::json!({"mode": "immediate", "timeout_ms": 250});
+        let options = message_options("hi".to_string(), value).unwrap();
+        assert_eq!(options.wait_timeout, Some(Duration::from_millis(250)));
+
+        assert!(set_model_options(Some(Value::Null)).unwrap().is_none());
+        assert!(set_model_options(serde_json::json!([])).unwrap().is_none());
+        let error = session_config(serde_json::json!({"streaming": 1})).unwrap_err();
+        assert_eq!(error.to_string(), "streaming must be a boolean");
     }
 }

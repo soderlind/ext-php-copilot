@@ -14,19 +14,28 @@ All notable changes to this project will be documented in this file.
 - Updated GitHub Actions: `checkout@v7`, `upload-artifact@v7`, `download-artifact@v8`, `action-gh-release@v3`.
 - Moved JSON option translation into the PHP-free `copilot-config` workspace crate, with one field table shared by create and resume. Its tests now run in CI (`cargo test -p copilot-config`).
 - Every option key now accepts its snake_case form, not only client options.
-- A known option key with the wrong type now throws an exception naming the key instead of being silently ignored. `null` values count as absent, and `[]` counts as an empty object.
+- A known option key with the wrong type now throws an exception naming the key instead of being silently ignored. `null` values count as absent, and `[]` is accepted wherever an object or map is expected (for example `env`, `mcpServers`, `requestHeaders`).
 - Native `Copilot\Client` and `Copilot\Session` share one live-handle module. The handle lock is no longer held during blocking SDK calls.
 - `Session::nextEventJson()` now skips events dropped by a lagging reader, and it throws `Copilot session event stream is closed` when the stream has ended. Before, it returned `null` as if timed out.
 - `Copilot::ask()` now throws `ConfigurationException` when `$sessionConfig` differs from the config the default conversation was created with. Before, it was silently ignored.
 - `Copilot::close()` now disconnects every conversation it created before stopping the client.
+- `stubs/copilot.php` now uses the runtime parameter names, so named arguments are snake_case (`session_id`, `timeout_ms`, `params_json`). The old camelCase names never worked at runtime.
 
 ### Added
 
+- Native array methods: `Client::models()`, `status()`, `authStatus()`, `call()`, and `Session::capabilities()`, `sendAndWait()`, `messages()`, `nextEvent()`. They return PHP arrays instead of JSON strings.
+- Option and config parameters (`new Client()`, `createSession()`, `resumeSession()`, `send()`, `sendAndWait()`, `setModel()`) now accept PHP arrays.
+- `tests/stubs.php` checks `stubs/copilot.php` against the loaded extension with Reflection, and runs in CI.
 - `ExtPhpCopilot\Conversation` and `Copilot::conversation()` for independent sessions side by side.
 - Unit tests for the `Copilot` facade, using in-memory fakes of the native classes.
 
+### Deprecated
+
+- The `*Json` methods (`modelsJson()`, `statusJson()`, `authStatusJson()`, `callJson()`, `capabilitiesJson()`, `sendAndWaitJson()`, `messagesJson()`, `nextEventJson()`) and passing JSON strings as options or config. They will be removed in 0.3.0.
+
 ### Removed
 
+- Internal `ExtPhpCopilot\Json` helper; the wrapper passes arrays to the native classes directly.
 - Dead `add()` helper and its placeholder test from the extension crate.
 
 ## [0.1.6] - 2026-06-14

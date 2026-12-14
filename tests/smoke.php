@@ -20,6 +20,37 @@ if (!function_exists('copilot_sdk_version')) {
 echo copilot_sdk_version(), PHP_EOL;
 
 if (getenv('COPILOT_SMOKE_CLIENT') === '1') {
+    $expectError = static function (callable $call, string $message): void {
+        try {
+            $call();
+        } catch (Throwable $error) {
+            if ($error->getMessage() === $message) {
+                return;
+            }
+            fwrite(STDERR, "expected '{$message}', got '{$error->getMessage()}'\n");
+            exit(1);
+        }
+        fwrite(STDERR, "expected exception '{$message}'\n");
+        exit(1);
+    };
+
+    $expectError(static fn () => new Copilot\Client(['logLevel' => 5]), 'logLevel must be a string');
+    $expectError(static fn () => new Copilot\Client(new stdClass()), 'options must be an array or JSON string');
+    $expectError(static fn () => new Copilot\Client(['env' => ['A' => new stdClass()]]), 'unsupported value at options.env.A');
+
+    $client = new Copilot\Client(['logLevel' => 'error', 'extraArgs' => [], 'env' => []]);
+    $pong = $client->call('ping', ['message' => 'hi', 'list' => [1, 2.5, true, null]]);
+    if (($pong['message'] ?? null) !== 'pong: hi') {
+        fwrite(STDERR, "native array round trip failed\n");
+        exit(1);
+    }
+    if (json_decode($client->statusJson(), true) != $client->status()) {
+        fwrite(STDERR, "status() and statusJson() disagree\n");
+        exit(1);
+    }
+    $client->stop();
+    echo 'native arrays ok', PHP_EOL;
+
     $client = new Copilot\Client();
     $client->stop();
     $client->stop();

@@ -26,12 +26,10 @@ final class Conversation
      */
     public function ask(string $prompt, array $messageOptions = []): ?array
     {
-        $eventJson = $this->session->sendAndWaitJson(
+        return $this->session->sendAndWait(
             $prompt,
-            Json::encode($messageOptions + ['timeoutSeconds' => $this->timeoutSeconds])
+            $messageOptions + ['timeoutSeconds' => $this->timeoutSeconds]
         );
-
-        return Json::decodeNullableObject($eventJson);
     }
 
     public function id(): string

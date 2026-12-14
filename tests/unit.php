@@ -9,7 +9,6 @@ use ExtPhpCopilot\Exception\ConfigurationException;
 require __DIR__ . '/../php/Exception/CopilotException.php';
 require __DIR__ . '/../php/Exception/ConfigurationException.php';
 require __DIR__ . '/../php/CopilotConfig.php';
-require __DIR__ . '/../php/Json.php';
 require __DIR__ . '/../php/Conversation.php';
 require __DIR__ . '/../php/Copilot.php';
 
@@ -200,8 +199,8 @@ $test('conversations are independent of the default conversation', static functi
     assert_same('session-2', $other->id());
     assert_same('session-2', $other->ask('hi')['session']);
     assert_same('session-1', $copilot->session()->id());
-    assert_same('other', json_decode($other->session()->configJson, true)['model']);
-    assert_same('deny_all', json_decode($other->session()->configJson, true)['permissionPolicy']);
+    assert_same('other', $other->session()->config['model']);
+    assert_same('deny_all', $other->session()->config['permissionPolicy']);
 });
 
 $test('createSession replaces and disconnects the previous default', static function (): void {

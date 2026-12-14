@@ -52,4 +52,11 @@ jobs:
       - run: cargo test -p copilot-config
       - run: php tests/lint.php
       - run: php tests/unit.php
+      - name: Check stubs against the extension
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          ext=target/debug/libext_php_copilot.so
+          if [ "$RUNNER_OS" = macOS ]; then ext=target/debug/libext_php_copilot.dylib; fi
+          php -d extension="$PWD/$ext" tests/stubs.php
       - run: composer validate --strict

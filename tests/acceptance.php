@@ -8,7 +8,6 @@ require __DIR__ . '/../php/Exception/CopilotException.php';
 require __DIR__ . '/../php/Exception/AuthenticationException.php';
 require __DIR__ . '/../php/Exception/ConfigurationException.php';
 require __DIR__ . '/../php/CopilotConfig.php';
-require __DIR__ . '/../php/Json.php';
 require __DIR__ . '/../php/Conversation.php';
 require __DIR__ . '/../php/Copilot.php';
 
