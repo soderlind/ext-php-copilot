@@ -131,7 +131,7 @@ Session options configure a Copilot conversation session. The wrapper merges `Co
 | `defaultAgent` | `array` | Default agent config, for example `['excludedTools' => [...]]`. |
 | `agent` | `string` | Agent for the session. |
 | `infiniteSessions` | `array` | Infinite session config: `enabled`, `backgroundCompactionThreshold`, `bufferExhaustionThreshold`. |
-| `provider` | `array` | Custom model provider: `baseUrl` (required), `providerType`, `apiKey`, `headers`, `modelId`, and other SDK `ProviderConfig` fields. |
+| `provider` | `array` | Custom model provider (SDK `ProviderConfig`): `baseUrl` (required), `type` (`openai`, `azure`, `anthropic`, `google`), `wireApi`, `apiKey`, `bearerToken`, `headers`, `modelId`, `maxPromptTokens`, `maxOutputTokens`. |
 | `enableSessionTelemetry` | `bool` | Enables session telemetry. |
 | `configDir` | `string` | Config directory. |
 | `workingDirectory` | `string` | Session working directory. |
