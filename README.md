@@ -2,15 +2,58 @@
 
 # ext-php-copilot
 
-`ext-php-copilot` is a PHP 8.3+ extension, written in Rust with `ext-php-rs`, for driving GitHub Copilot through `github-copilot-sdk` 1.0.1.
+`ext-php-copilot` is a PHP 8.3+ extension, written in Rust with `ext-php-rs`, for driving GitHub Copilot through the Rust `github-copilot-sdk`. It ships a native API (`Copilot\Client`, `Copilot\Session`) and a PHP wrapper (`ExtPhpCopilot\Copilot`).
 
 The extension uses the SDK's `bundled-cli` feature to bundle the GitHub Copilot CLI when built with `COPILOT_CLI_VERSION`, while still supporting `COPILOT_CLI_PATH` and PATH resolution for local development.
 
 ## Requirements
 
-- PHP 8.3 or newer, NTS recommended for the initial release, with development headers and `php-config` available.
-- Rust 1.94+; nightly is configured because Windows extension builds require `abi_vectorcall`.
+- PHP 8.3 or newer (NTS recommended), with development headers and `php-config` available.
+- Nightly Rust, pinned in `rust-toolchain.toml`, because Windows extension builds require `abi_vectorcall`.
 - GitHub Copilot CLI in `COPILOT_CLI_PATH` or PATH for dev builds, unless `COPILOT_CLI_VERSION` is set at build time.
+
+## Install
+
+Download a release archive for your OS from [GitHub Releases](https://github.com/soderlind/ext-php-copilot/releases). Pick `embedded-cli` unless you already manage the GitHub Copilot CLI yourself (see [Release Artifacts](#release-artifacts)). Each archive contains the extension library, the PHP wrapper (`php/`), stubs, docs, and examples.
+
+Load the library in `php.ini`, or per run with `-d`:
+
+```ini
+extension=/path/to/libext_php_copilot.so
+```
+
+## Usage
+
+With the PHP wrapper (`ExtPhpCopilot\` autoloads from `php/` through `composer.json`):
+
+```php
+use ExtPhpCopilot\Copilot;
+
+$copilot = Copilot::fromEnvironment(cwd: getcwd(), copilotHome: __DIR__ . '/var/copilot');
+
+try {
+    $copilot->assertAuthenticated();
+    $event = $copilot->ask('Explain this project in one paragraph.');
+    echo $event['data']['content'] ?? '', PHP_EOL;
+} finally {
+    $copilot->close();
+}
+```
+
+Or with the native classes, which take and return PHP arrays:
+
+```php
+$client = new Copilot\Client(['githubToken' => getenv('GITHUB_COPILOT_TOKEN'), 'useLoggedInUser' => false]);
+$session = $client->createSession(['model' => 'gpt-5', 'permissionPolicy' => 'deny_all']);
+$event = $session->sendAndWait('Say hello in one sentence.');
+$session->disconnect();
+$client->stop();
+```
+
+See [docs/README.md](docs/README.md) for PHP wrapper usage, native extension methods, every supported option, and examples for each method.
+
+> [!NOTE]
+> Upgrading from 0.1.x: the `*Json` methods (`modelsJson()`, `sendAndWaitJson()`, `nextEventJson()`, …) and JSON-string options are deprecated and will be removed in 0.3.0. Use the array methods instead; see [COPILOT-NATIVE.md](docs/COPILOT-NATIVE.md#deprecated-json-methods).
 
 ## Build
 
@@ -30,7 +73,7 @@ Run a PHP script with the debug extension on macOS:
 php -d extension=target/debug/libext_php_copilot.dylib examples/basic.php
 ```
 
-On Linux the extension suffix is `.so`; on Windows it is `.dll`.
+The library is `target/<profile>/libext_php_copilot.dylib` on macOS, `libext_php_copilot.so` on Linux, and `ext_php_copilot.dll` (no `lib` prefix) on Windows. Adjust the paths in the commands below for your OS.
 
 ## GitHub Copilot Token
 
@@ -44,6 +87,19 @@ printf 'GITHUB_COPILOT_TOKEN=%s\n' "$(gh auth token)" > .env
 ```
 
 The `.env` file is ignored by Git and is loaded by `tests/acceptance.php`. For deployed apps, set `GITHUB_COPILOT_TOKEN` through the host secret manager or environment configuration instead of writing it to disk.
+
+## Tests
+
+| Command | Needs | Checks |
+| --- | --- | --- |
+| `cargo test -p copilot-config` | Rust | Option translation (the PHP-free `copilot-config` crate). |
+| `php tests/unit.php` | PHP only | The PHP wrapper, against in-memory fakes of the native classes. |
+| `php tests/lint.php` | PHP only | Syntax of every PHP file. |
+| `php -d extension=… tests/stubs.php` | Built extension | `stubs/copilot.php` matches the loaded extension. |
+| `php -d extension=… tests/smoke.php` | Built extension | Extension loads; set `COPILOT_SMOKE_CLIENT=1` to also start a client. |
+| `php -d extension=… tests/acceptance.php` | Extension and token | Live round trip, see below. |
+
+`cargo test` on the root crate can't link outside PHP, so CI runs `cargo check --all-targets` for it instead.
 
 ## Acceptance Test
 
@@ -61,10 +117,6 @@ php -d extension=target/debug/libext_php_copilot.dylib tests/acceptance.php
 ```
 
 The script loads `.env`, verifies authentication, sends one prompt, and stores local Copilot CLI state under `var/copilot-acceptance`.
-
-## Usage Documentation
-
-See [docs/README.md](docs/README.md) for PHP wrapper usage, native extension methods, every supported option, and examples for each method.
 
 ## Platform Support
 
@@ -91,12 +143,20 @@ Available releases are published on GitHub:
 - [v0.1.2](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.1.2) adds downloadable release archives for each OS and variant.
 - [v0.1.1](https://github.com/soderlind/ext-php-copilot/releases/tag/v0.1.1) includes the initial CI portability fixes.
 
-## AI Contribution Attribution
-
-Assisted-by: GitHub Copilot
-
 ## License
 
 MIT License.
 
 Copyright (c) 2026 Per Søderlind.
+
+## AI Contribution Attribution
+
+When AI tools contribute to development, add an `Assisted-by` tag to the commit or pull request in this format:
+
+```text
+Assisted-by: AGENT_NAME:MODEL_VERSION [TOOL1] [TOOL2]
+```
+
+`AGENT_NAME` is the AI tool or framework, `MODEL_VERSION` the specific model version, and the optional tools are specialized analysis tools (for example clippy or cargo-php). Don't list basic development tools such as git, cargo, or editors.
+
+This project is developed with GitHub Copilot.
