@@ -5,12 +5,16 @@ edition = "2024"
 license = "MIT"
 description = "PHP 8.3 extension for controlling GitHub Copilot through the Rust Copilot SDK."
 
+[workspace]
+members = ["crates/copilot-config"]
+
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-ext-php-rs = "=0.15.13"
-github-copilot-sdk = { version = "1.0.1", features = ["bundled-cli"] }
+copilot-config = { path = "crates/copilot-config" }
+ext-php-rs = "0.17.2"
+github-copilot-sdk = { version = "1.0.35", features = ["bundled-cli"] }
 serde = "1"
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "time"] }

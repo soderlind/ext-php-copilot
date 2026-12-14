@@ -6,7 +6,9 @@
 
 Native API methods accept JSON-encoded option objects. Wrapper methods accept PHP arrays and encode them before calling the native extension.
 
-Most option names use camelCase. Many extension-specific keys also accept snake_case aliases.
+Option names use camelCase. Every key also accepts its snake_case form (for example `timeoutSeconds` or `timeout_seconds`); the camelCase key wins when both are present.
+
+Unknown keys are ignored. A known key with the wrong type (for example `"streaming": "yes"`) throws an exception that names the key. `null` values are treated as absent, and an empty JSON array (`[]`, what PHP's `json_encode([])` produces) is treated as an empty options object.
 
 ## Option Groups
 

@@ -442,6 +442,8 @@ public function nextEventJson(?int $timeoutMs = null): ?string
 
 Returns the next streaming event, or `null` when no event arrives before the timeout.
 
+If the reader falls behind and the event buffer overflows, the dropped events are skipped and reading continues within the same timeout. Once the event stream is closed (the session or client has shut down), the method throws `Copilot session event stream is closed` instead of returning `null`, so a closed stream can't be mistaken for an idle one.
+
 #### Parameters
 
 | Name | Type | Description |

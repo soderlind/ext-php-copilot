@@ -4,6 +4,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Updated `ext-php-rs` from `0.15.13` to `0.17.2` (adapted to `PhpException::from_message`).
+- Updated `github-copilot-sdk` from `1.0.1` to `1.0.35` and refreshed locked Rust dependencies.
+- Updated the default bundled GitHub Copilot CLI version from `1.0.62` to `1.0.112`.
+- Updated GitHub Actions: `checkout@v7`, `upload-artifact@v7`, `download-artifact@v8`, `action-gh-release@v3`.
+- Moved JSON option translation into the PHP-free `copilot-config` workspace crate, with one field table shared by create and resume. Its tests now run in CI (`cargo test -p copilot-config`).
+- Every option key now accepts its snake_case form, not only client options.
+- A known option key with the wrong type now throws an exception naming the key instead of being silently ignored. `null` values count as absent, and `[]` counts as an empty object.
+- Native `Copilot\Client` and `Copilot\Session` share one live-handle module. The handle lock is no longer held during blocking SDK calls.
+- `Session::nextEventJson()` now skips events dropped by a lagging reader, and it throws `Copilot session event stream is closed` when the stream has ended. Before, it returned `null` as if timed out.
+- `Copilot::ask()` now throws `ConfigurationException` when `$sessionConfig` differs from the config the default conversation was created with. Before, it was silently ignored.
+- `Copilot::close()` now disconnects every conversation it created before stopping the client.
+
+### Added
+
+- `ExtPhpCopilot\Conversation` and `Copilot::conversation()` for independent sessions side by side.
+- Unit tests for the `Copilot` facade, using in-memory fakes of the native classes.
+
+### Removed
+
+- Dead `add()` helper and its placeholder test from the extension crate.
+
 ## [0.1.6] - 2026-06-14
 
 ### Fixed

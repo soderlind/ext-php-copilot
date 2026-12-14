@@ -18,3 +18,22 @@ if (!function_exists('copilot_sdk_version')) {
 }
 
 echo copilot_sdk_version(), PHP_EOL;
+
+if (getenv('COPILOT_SMOKE_CLIENT') === '1') {
+    $client = new Copilot\Client();
+    $client->stop();
+    $client->stop();
+
+    try {
+        $client->ping();
+        fwrite(STDERR, "stopped client still answered ping\n");
+        exit(1);
+    } catch (Throwable $error) {
+        if ($error->getMessage() !== 'Copilot client is stopped') {
+            fwrite(STDERR, 'unexpected error: ' . $error->getMessage() . PHP_EOL);
+            exit(1);
+        }
+    }
+
+    echo 'client lifecycle ok', PHP_EOL;
+}

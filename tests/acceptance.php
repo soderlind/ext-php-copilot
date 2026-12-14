@@ -8,6 +8,8 @@ require __DIR__ . '/../php/Exception/CopilotException.php';
 require __DIR__ . '/../php/Exception/AuthenticationException.php';
 require __DIR__ . '/../php/Exception/ConfigurationException.php';
 require __DIR__ . '/../php/CopilotConfig.php';
+require __DIR__ . '/../php/Json.php';
+require __DIR__ . '/../php/Conversation.php';
 require __DIR__ . '/../php/Copilot.php';
 
 load_env(dirname(__DIR__) . '/.env');
@@ -46,8 +48,30 @@ try {
 
     fwrite(STDOUT, 'PASS received Copilot response event.' . PHP_EOL);
     fwrite(STDOUT, 'Event keys: ' . implode(', ', array_keys($event)) . PHP_EOL);
+
+    $session = $copilot->session();
+    $session->disconnect();
+    $session->disconnect();
+    expect_exception(static fn () => $session->id(), 'Copilot session is disconnected');
+    expect_exception(static fn () => $session->nextEventJson(0), 'Copilot session is disconnected');
+    fwrite(STDOUT, 'PASS disconnected session is released.' . PHP_EOL);
 } finally {
     $copilot->close();
+}
+
+function expect_exception(callable $call, string $message): void
+{
+    try {
+        $call();
+    } catch (\Throwable $error) {
+        if ($error->getMessage() === $message) {
+            return;
+        }
+        fwrite(STDERR, "FAIL expected '{$message}', got '{$error->getMessage()}'." . PHP_EOL);
+        exit(1);
+    }
+    fwrite(STDERR, "FAIL expected exception '{$message}'." . PHP_EOL);
+    exit(1);
 }
 
 /**
