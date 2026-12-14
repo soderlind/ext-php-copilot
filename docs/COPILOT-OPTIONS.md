@@ -198,7 +198,7 @@ Set-model options configure a session model change.
 
 `autoTier`, `fusionTier`, and `resetAutoTier` are mutually exclusive. Leaving all three out keeps the current Auto routing preference. An unknown `reasoningSummary`, `contextTier`, or `fusionTier` value throws.
 
-The `modelCapabilities` sub-keys are the SDK's own names: snake_case for the `limits` keys and `adaptive_thinking`, camelCase for the rest.
+The `modelCapabilities` sub-keys are the SDK's own names: snake_case for the `limits` keys and `adaptive_thinking`, camelCase for the rest. `adaptive_thinking` must be `unsupported`, `optional`, `required`, or `adaptive_only`. An empty array is accepted for `supports`, `limits`, and `limits.vision`.
 
 ### Example
 
