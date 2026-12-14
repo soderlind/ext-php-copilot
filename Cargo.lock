@@ -295,7 +295,7 @@ dependencies = [
 
 [[package]]
 name = "copilot-config"
-version = "0.1.6"
+version = "0.2.0"
 dependencies = [
  "github-copilot-sdk",
  "serde",
@@ -530,7 +530,7 @@ checksum = "efa29f09b08e644d5dc1e76a318f758afc9dccbe92ccf84b4778e0433a78eecc"
 
 [[package]]
 name = "ext_php_copilot"
-version = "0.1.6"
+version = "0.2.0"
 dependencies = [
  "copilot-config",
  "ext-php-rs",
